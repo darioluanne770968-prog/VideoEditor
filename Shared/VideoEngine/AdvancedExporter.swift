@@ -363,8 +363,9 @@ class AdvancedExporter: ObservableObject {
 
         // 监控进度
         let progressTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            let currentProgress = exportSession.progress
             Task { @MainActor in
-                self?.progress = exportSession.progress
+                self?.progress = currentProgress
             }
         }
 
@@ -570,8 +571,9 @@ class AdvancedExporter: ObservableObject {
 
         // 监控进度
         let progressTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            let currentProgress = exportSession.progress
             Task { @MainActor in
-                self?.progress = exportSession.progress
+                self?.progress = currentProgress
             }
         }
 

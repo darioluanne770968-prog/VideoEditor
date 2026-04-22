@@ -51,7 +51,8 @@ class AudioVisualizer: ObservableObject {
         isAnalyzing = true
         defer { isAnalyzing = false }
 
-        guard let audioTrack = asset.tracks(withMediaType: .audio).first else {
+        let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+        guard let audioTrack = audioTracks.first else {
             throw AudioVisualizerError.noAudioTrack
         }
 

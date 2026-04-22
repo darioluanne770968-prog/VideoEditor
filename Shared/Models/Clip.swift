@@ -4,7 +4,7 @@ import AVFoundation
 /// 视频/音频片段模型
 struct Clip: Identifiable, Equatable {
     var id: UUID
-    let asset: AVAsset
+    let asset: AVAsset?  // 图片类型时可能为 nil
     let sourceURL: URL
 
     /// 在源素材中的时间范围
@@ -46,9 +46,9 @@ struct Clip: Identifiable, Equatable {
 
     init(
         id: UUID = UUID(),
-        asset: AVAsset,
+        asset: AVAsset?,
         sourceURL: URL,
-        sourceTimeRange: CMTimeRange? = nil,
+        sourceTimeRange: CMTimeRange,
         startTime: CMTime = .zero,
         type: ClipType,
         name: String
@@ -56,10 +56,33 @@ struct Clip: Identifiable, Equatable {
         self.id = id
         self.asset = asset
         self.sourceURL = sourceURL
-        self.sourceTimeRange = sourceTimeRange ?? CMTimeRange(start: .zero, duration: asset.duration)
+        self.sourceTimeRange = sourceTimeRange
         self.startTime = startTime
         self.type = type
         self.name = name
+    }
+
+    /// 异步创建 Clip（自动获取 duration）
+    static func create(
+        id: UUID = UUID(),
+        asset: AVAsset,
+        sourceURL: URL,
+        sourceTimeRange: CMTimeRange? = nil,
+        startTime: CMTime = .zero,
+        type: ClipType,
+        name: String
+    ) async throws -> Clip {
+        let duration = try await asset.load(.duration)
+        let timeRange = sourceTimeRange ?? CMTimeRange(start: .zero, duration: duration)
+        return Clip(
+            id: id,
+            asset: asset,
+            sourceURL: sourceURL,
+            sourceTimeRange: timeRange,
+            startTime: startTime,
+            type: type,
+            name: name
+        )
     }
 
     static func == (lhs: Clip, rhs: Clip) -> Bool {

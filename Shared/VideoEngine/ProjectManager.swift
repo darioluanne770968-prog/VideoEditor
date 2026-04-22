@@ -513,7 +513,7 @@ class ProjectManager: ObservableObject {
 
     /// 从模板创建项目
     func createFromTemplate(_ template: ProjectTemplate, name: String) -> Project {
-        var project = Project(name: name, settings: template.settings)
+        let project = Project(name: name, settings: template.settings)
         return project
     }
 

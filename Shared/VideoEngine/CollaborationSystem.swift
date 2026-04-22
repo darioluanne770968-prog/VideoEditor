@@ -147,7 +147,7 @@ class CloudSyncManager: ObservableObject {
         guard let metadata = try? decoder.decode(ProjectMetadata.self, from: data) else { return nil }
 
         // 创建新项目并填充元数据
-        var project = Project(name: metadata.name, settings: metadata.settings)
+        let project = Project(name: metadata.name, settings: metadata.settings)
         // 注意：实际实现需要从本地存储恢复完整项目数据
         return project
     }

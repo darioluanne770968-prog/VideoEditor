@@ -166,6 +166,7 @@ struct MediaContent: View {
                             .foregroundColor(.secondary)
                     }
                 }
+                .contentShape(Rectangle())
                 .onTapGesture {
                     viewModel.showingImportPanel = true
                 }
@@ -187,6 +188,23 @@ struct MediaContent: View {
                             .onTapGesture(count: 2) {
                                 Task {
                                     await viewModel.addToTimeline(mediaItem: item)
+                                }
+                            }
+                            .contextMenu {
+                                Button {
+                                    Task {
+                                        await viewModel.addToTimeline(mediaItem: item)
+                                    }
+                                } label: {
+                                    Label("添加到时间线", systemImage: "plus.circle")
+                                }
+
+                                Divider()
+
+                                Button(role: .destructive) {
+                                    viewModel.removeFromLibrary(mediaItem: item)
+                                } label: {
+                                    Label("从素材库移除", systemImage: "trash")
                                 }
                             }
                     }

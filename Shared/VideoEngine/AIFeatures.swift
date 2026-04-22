@@ -474,7 +474,7 @@ class FaceDetectionService {
     /// 人脸追踪（用于视频）
     func trackFaces(
         in asset: AVAsset,
-        onFrame: @escaping (CMTime, [DetectedFace]) -> Void
+        onFrame: @escaping @Sendable (CMTime, [DetectedFace]) -> Void
     ) async throws {
         let duration = try await asset.load(.duration)
         let generator = AVAssetImageGenerator(asset: asset)

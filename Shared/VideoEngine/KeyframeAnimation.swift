@@ -63,6 +63,10 @@ enum AnimatableProperty: String, CaseIterable, Codable {
         case .cropLeft, .cropRight, .cropTop, .cropBottom: return 0...0.5
         }
     }
+
+    var displayName: String {
+        rawValue
+    }
 }
 
 /// 关键帧
@@ -105,7 +109,14 @@ enum EasingFunction: String, CaseIterable, Codable {
     case easeOutElastic = "弹性缓出"
     case easeInBounce = "弹跳缓入"
     case easeOutBounce = "弹跳缓出"
+    case bounce = "弹跳"
     case spring = "弹簧"
+
+    var displayName: String { rawValue }
+
+    func apply(_ t: CGFloat) -> CGFloat {
+        value(at: t)
+    }
 
     /// 计算缓动值
     func value(at t: CGFloat) -> CGFloat {
@@ -156,6 +167,21 @@ enum EasingFunction: String, CaseIterable, Codable {
             return 1 - EasingFunction.easeOutBounce.value(at: 1 - t)
 
         case .easeOutBounce:
+            if t < 1 / 2.75 {
+                return 7.5625 * t * t
+            } else if t < 2 / 2.75 {
+                let t = t - 1.5 / 2.75
+                return 7.5625 * t * t + 0.75
+            } else if t < 2.5 / 2.75 {
+                let t = t - 2.25 / 2.75
+                return 7.5625 * t * t + 0.9375
+            } else {
+                let t = t - 2.625 / 2.75
+                return 7.5625 * t * t + 0.984375
+            }
+
+        case .bounce:
+            // Same as easeOutBounce
             if t < 1 / 2.75 {
                 return 7.5625 * t * t
             } else if t < 2 / 2.75 {

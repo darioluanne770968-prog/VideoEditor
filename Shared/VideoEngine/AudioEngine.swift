@@ -3,7 +3,10 @@ import AVFoundation
 import Accelerate
 
 /// 音频引擎 - 处理音频波形、效果、分析
-class AudioEngine {
+class AudioEngine: ObservableObject {
+    static let shared = AudioEngine()
+
+    private init() {}
 
     // MARK: - 波形生成
 

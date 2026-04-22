@@ -1,6 +1,45 @@
 import SwiftUI
 import AVFoundation
 
+// MARK: - Missing Type Definitions
+
+enum VoiceChangerPreset: String, CaseIterable {
+    case normal = "原声"
+    case male = "男声"
+    case female = "女声"
+    case child = "童声"
+    case robot = "机器人"
+    case monster = "怪物"
+    case chipmunk = "花栗鼠"
+    case deep = "低沉"
+
+    var displayName: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .normal: return "waveform"
+        case .male: return "person"
+        case .female: return "person.fill"
+        case .child: return "face.smiling"
+        case .robot: return "cpu"
+        case .monster: return "theatermasks"
+        case .chipmunk: return "hare"
+        case .deep: return "waveform.path"
+        }
+    }
+}
+
+enum VideoEffectType: String, CaseIterable {
+    case none = "无"
+    case blur = "模糊"
+    case sharpen = "锐化"
+    case vignette = "暗角"
+    case grain = "颗粒"
+    case glitch = "故障"
+}
+
+// AnimatableProperty is defined in KeyframeAnimation.swift
+
 // MARK: - Audio Panel
 
 struct AudioPanelView: View {
@@ -239,7 +278,7 @@ struct VoicePresetButton: View {
 
 struct KeyframePanelView: View {
     @EnvironmentObject var viewModel: EditorViewModel
-    @State private var selectedProperty: AnimatableProperty = .position
+    @State private var selectedProperty: AnimatableProperty = .positionX
     @State private var showCurveEditor = false
 
     var body: some View {
@@ -1050,23 +1089,7 @@ enum SplitLayout: String, CaseIterable {
     }
 }
 
-enum PiPPosition: String, CaseIterable {
-    case topLeft
-    case topRight
-    case bottomLeft
-    case bottomRight
-    case center
-
-    var icon: String {
-        switch self {
-        case .topLeft: return "rectangle.inset.topleft.filled"
-        case .topRight: return "rectangle.inset.topright.filled"
-        case .bottomLeft: return "rectangle.inset.bottomleft.filled"
-        case .bottomRight: return "rectangle.inset.bottomright.filled"
-        case .center: return "rectangle.center.inset.filled"
-        }
-    }
-}
+// PiPPosition is defined in VideoEffects.swift
 
 extension ParticleEffectType {
     var icon: String {

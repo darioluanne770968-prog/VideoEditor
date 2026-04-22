@@ -60,22 +60,82 @@ class EditorViewModel: ObservableObject {
 
     /// 导入媒体文件
     func importMedia(urls: [URL]) async {
-        do {
-            for url in urls {
-                let clip = try await VideoImporter.importMedia(from: url)
+        for url in urls {
+            // 获取安全访问权限（用于 fileImporter 选择的文件）
+            let didStartAccessing = url.startAccessingSecurityScopedResource()
+            defer {
+                if didStartAccessing {
+                    url.stopAccessingSecurityScopedResource()
+                }
+            }
+
+            do {
+                // 检查文件是否存在
+                guard FileManager.default.fileExists(atPath: url.path) else {
+                    showError("文件不存在: \(url.lastPathComponent)")
+                    continue
+                }
+
+                // 检查文件是否可读
+                guard FileManager.default.isReadableFile(atPath: url.path) else {
+                    showError("无法读取文件: \(url.lastPathComponent)")
+                    continue
+                }
+
+                // 复制文件到应用支持目录以便后续访问
+                let copiedURL = try copyToAppSupport(url: url)
+
+                let clip = try await VideoImporter.importMedia(from: copiedURL)
                 let mediaItem = MediaItem(
                     id: UUID(),
                     name: url.deletingPathExtension().lastPathComponent,
-                    url: url,
+                    url: copiedURL,
                     type: clip.type,
                     duration: clip.duration,
                     thumbnail: clip.thumbnail
                 )
                 mediaLibrary.append(mediaItem)
+            } catch {
+                showError("导入失败 [\(url.lastPathComponent)]: \(error.localizedDescription)")
             }
-        } catch {
-            showError(error.localizedDescription)
         }
+    }
+
+    /// 复制文件到应用支持目录
+    private func copyToAppSupport(url: URL) throws -> URL {
+        let fileManager = FileManager.default
+
+        // 获取应用支持目录
+        guard let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            throw NSError(domain: "VideoEditor", code: -1, userInfo: [NSLocalizedDescriptionKey: "无法获取应用支持目录"])
+        }
+
+        // 创建媒体目录
+        let mediaDir = appSupport.appendingPathComponent("VideoEditor/Media", isDirectory: true)
+        try fileManager.createDirectory(at: mediaDir, withIntermediateDirectories: true)
+
+        // 生成唯一文件名
+        let uniqueName = UUID().uuidString + "_" + url.lastPathComponent
+        let destinationURL = mediaDir.appendingPathComponent(uniqueName)
+
+        // 如果目标已存在，先删除
+        if fileManager.fileExists(atPath: destinationURL.path) {
+            try fileManager.removeItem(at: destinationURL)
+        }
+
+        // 复制文件
+        try fileManager.copyItem(at: url, to: destinationURL)
+
+        return destinationURL
+    }
+
+    /// 从媒体库移除素材
+    func removeFromLibrary(mediaItem: MediaItem) {
+        // 从媒体库列表中移除
+        mediaLibrary.removeAll { $0.id == mediaItem.id }
+
+        // 删除复制到应用目录的文件
+        try? FileManager.default.removeItem(at: mediaItem.url)
     }
 
     /// 从媒体库添加到时间线
@@ -86,20 +146,27 @@ class EditorViewModel: ObservableObject {
             // 找到合适的轨道
             let targetTrack: Track?
             switch clip.type {
-            case .video:
+            case .video, .image:
                 targetTrack = engine.project.videoTracks.first
             case .audio:
                 targetTrack = engine.project.audioTracks.first
-            case .image:
-                targetTrack = engine.project.videoTracks.first
             }
 
             if let track = targetTrack {
                 engine.addClip(clip, to: track.id)
-                try await engine.preparePlayback()
+
+                // 尝试准备播放，但不阻止添加操作
+                do {
+                    try await engine.preparePlayback()
+                } catch {
+                    print("PreparePlayback failed: \(error)")
+                    // 即使准备播放失败，片段仍然已添加到时间线
+                }
+            } else {
+                showError("找不到合适的轨道")
             }
         } catch {
-            showError(error.localizedDescription)
+            showError("添加失败: \(error.localizedDescription)")
         }
     }
 

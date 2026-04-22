@@ -84,7 +84,7 @@ class TransitionInstructionBuilder {
         let toLayerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: toTrack)
 
         let startTime = time
-        let endTime = CMTimeAdd(time, transition.duration)
+        _ = CMTimeAdd(time, transition.duration) // endTime calculated for future use
 
         switch transition.type {
         case .none:

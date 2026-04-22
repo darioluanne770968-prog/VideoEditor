@@ -1,6 +1,34 @@
 import SwiftUI
 import AVFoundation
 
+// MARK: - Social Media Preset
+
+enum SocialMediaPreset: String, CaseIterable, Identifiable {
+    case tiktok = "TikTok"
+    case douyinChina = "抖音"
+    case instagramReels = "Instagram Reels"
+    case instagramFeed = "Instagram Feed"
+    case instagramStory = "Instagram Story"
+    case youtubeShorts = "YouTube Shorts"
+    case youtube = "YouTube"
+    case wechatMoments = "微信朋友圈"
+    case wechatChannels = "微信视频号"
+    case weibo = "微博"
+    case bilibili = "B站"
+    case kuaishou = "快手"
+    case twitter = "Twitter/X"
+    case facebook = "Facebook"
+    case linkedin = "LinkedIn"
+    case vimeo = "Vimeo"
+    case snapchat = "Snapchat"
+    case pinterest = "Pinterest"
+    case reddit = "Reddit"
+    case custom = "自定义"
+
+    var id: String { rawValue }
+    var displayName: String { rawValue }
+}
+
 struct AdvancedExportView: View {
     @EnvironmentObject var viewModel: EditorViewModel
     @Environment(\.dismiss) var dismiss

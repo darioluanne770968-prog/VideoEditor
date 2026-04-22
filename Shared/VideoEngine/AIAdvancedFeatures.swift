@@ -106,7 +106,7 @@ class AIFaceSwapper: ObservableObject {
         videoAsset: AVAsset,
         sourceFaceImage: CGImage,
         settings: FaceSwapSettings,
-        progress: @escaping (Double) -> Void
+        progress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("face_swap_\(UUID().uuidString).mp4")
@@ -340,7 +340,7 @@ class AIWatermarkRemover: ObservableObject {
     func removeWatermarkFromVideo(
         asset: AVAsset,
         region: CGRect,
-        progress: @escaping (Double) -> Void
+        progress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("no_watermark_\(UUID().uuidString).mp4")
@@ -416,7 +416,7 @@ class AISuperResolution: ObservableObject {
         asset: AVAsset,
         factor: UpscaleFactor,
         model: UpscaleModel,
-        progress: @escaping (Double) -> Void
+        progress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
         isProcessing = true
         defer { isProcessing = false }
@@ -424,11 +424,12 @@ class AISuperResolution: ObservableObject {
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("upscaled_\(UUID().uuidString).mp4")
 
-        guard let videoTrack = asset.tracks(withMediaType: .video).first else {
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        guard let videoTrack = videoTracks.first else {
             throw AIError.processingFailed
         }
 
-        let naturalSize = videoTrack.naturalSize
+        let naturalSize = try await videoTrack.load(.naturalSize)
         let newSize = CGSize(
             width: naturalSize.width * CGFloat(factor.rawValue),
             height: naturalSize.height * CGFloat(factor.rawValue)
@@ -444,7 +445,7 @@ class AISuperResolution: ObservableObject {
         ]
 
         let writerInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
-        let adaptor = AVAssetWriterInputPixelBufferAdaptor(
+        _ = AVAssetWriterInputPixelBufferAdaptor(
             assetWriterInput: writerInput,
             sourcePixelBufferAttributes: nil
         )
@@ -459,8 +460,8 @@ class AISuperResolution: ObservableObject {
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
 
-        let duration = asset.duration
-        let frameRate = videoTrack.nominalFrameRate
+        let duration = try await asset.load(.duration)
+        let frameRate = try await videoTrack.load(.nominalFrameRate)
         let totalFrames = Int(CMTimeGetSeconds(duration) * Double(frameRate))
 
         for frameIndex in 0..<totalFrames {
@@ -504,17 +505,19 @@ class AIFrameInterpolation: ObservableObject {
         asset: AVAsset,
         targetFrameRate: Double,
         mode: FrameInterpolationMode,
-        progress: @escaping (Double) -> Void
+        progress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
         isProcessing = true
         defer { isProcessing = false }
 
-        guard let videoTrack = asset.tracks(withMediaType: .video).first else {
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        guard let videoTrack = videoTracks.first else {
             throw AIError.processingFailed
         }
 
-        let sourceFrameRate = Double(videoTrack.nominalFrameRate)
-        let multiplier = targetFrameRate / sourceFrameRate
+        let nominalFrameRate = try await videoTrack.load(.nominalFrameRate)
+        let sourceFrameRate = Double(nominalFrameRate)
+        _ = targetFrameRate / sourceFrameRate
 
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("interpolated_\(UUID().uuidString).mp4")
@@ -692,7 +695,7 @@ class AIStyleTransfer: ObservableObject {
         asset: AVAsset,
         style: StyleTransferStyle,
         strength: Float,
-        progress: @escaping (Double) -> Void
+        progress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
         isProcessing = true
         defer { isProcessing = false }

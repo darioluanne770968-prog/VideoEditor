@@ -51,16 +51,52 @@ class VideoEngine: ObservableObject {
 
     /// 准备播放
     func preparePlayback() async throws {
-        let result = try await CompositionBuilder.buildComposition(from: project)
-        let item = result.makePlayerItem()
+        // 检查项目是否有任何片段
+        let hasClips = project.tracks.contains { !$0.clips.isEmpty }
+        guard hasClips else {
+            // 没有片段时，清理播放器
+            cleanup()
+            return
+        }
 
-        playerItem = item
+        do {
+            let result = try await CompositionBuilder.buildComposition(from: project)
 
-        if player == nil {
-            player = AVPlayer(playerItem: item)
-            setupTimeObserver()
-        } else {
-            player?.replaceCurrentItem(with: item)
+            // 检查合成是否有效
+            let duration = try await result.composition.load(.duration)
+            guard duration > .zero else {
+                cleanup()
+                return
+            }
+
+            // 检查合成是否有有效的轨道
+            let tracks = try await result.composition.load(.tracks)
+            guard !tracks.isEmpty else {
+                cleanup()
+                return
+            }
+
+            let item = result.makePlayerItem()
+            playerItem = item
+
+            // 等待 player item 准备好
+            let status = try await item.asset.load(.isPlayable)
+            guard status else {
+                print("Asset is not playable")
+                cleanup()
+                return
+            }
+
+            if player == nil {
+                player = AVPlayer(playerItem: item)
+                setupTimeObserver()
+            } else {
+                player?.replaceCurrentItem(with: item)
+            }
+        } catch {
+            print("PreparePlayback error: \(error)")
+            cleanup()
+            throw error
         }
     }
 

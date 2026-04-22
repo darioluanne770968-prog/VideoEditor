@@ -20,6 +20,14 @@ class VideoImporter {
 
     /// 导入媒体文件
     static func importMedia(from url: URL) async throws -> Clip {
+        let fileExtension = url.pathExtension.lowercased()
+
+        // 检查是否为图片文件
+        if supportedImageTypes.contains(fileExtension) {
+            return try await importImage(from: url)
+        }
+
+        // 处理视频和音频文件
         let asset = AVAsset(url: url)
 
         // 加载资源属性
@@ -48,6 +56,45 @@ class VideoImporter {
             sourceTimeRange: CMTimeRange(start: .zero, duration: duration),
             startTime: .zero,
             type: type,
+            name: url.deletingPathExtension().lastPathComponent
+        )
+
+        var mutableClip = clip
+        mutableClip.thumbnail = thumbnail
+
+        return mutableClip
+    }
+
+    /// 导入图片文件
+    static func importImage(from url: URL) async throws -> Clip {
+        #if canImport(AppKit)
+        guard let nsImage = NSImage(contentsOf: url) else {
+            throw VideoImportError.loadFailed(NSError(domain: "VideoImporter", code: -1, userInfo: [NSLocalizedDescriptionKey: "无法加载图片"]))
+        }
+
+        // 获取 CGImage 作为缩略图
+        var rect = CGRect(origin: .zero, size: nsImage.size)
+        let thumbnail = nsImage.cgImage(forProposedRect: &rect, context: nil, hints: nil)
+
+        #elseif canImport(UIKit)
+        guard let uiImage = UIImage(contentsOfFile: url.path) else {
+            throw VideoImportError.loadFailed(NSError(domain: "VideoImporter", code: -1, userInfo: [NSLocalizedDescriptionKey: "无法加载图片"]))
+        }
+
+        let thumbnail = uiImage.cgImage
+        #endif
+
+        // 图片默认显示5秒
+        let defaultImageDuration = CMTime(seconds: 5, preferredTimescale: 600)
+
+        // 为图片创建一个简单的 AVAsset（使用空资源，因为图片不需要）
+        // 注意：实际使用时需要在合成时特殊处理图片
+        let clip = Clip(
+            asset: nil,
+            sourceURL: url,
+            sourceTimeRange: CMTimeRange(start: .zero, duration: defaultImageDuration),
+            startTime: .zero,
+            type: .image,
             name: url.deletingPathExtension().lastPathComponent
         )
 

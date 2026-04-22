@@ -1,5 +1,7 @@
 import SwiftUI
 import AVKit
+import AppKit
+import UniformTypeIdentifiers
 
 /// 主编辑器视图
 struct MainEditorView: View {
@@ -53,19 +55,34 @@ struct MainEditorView: View {
         } message: {
             Text(viewModel.errorMessage ?? "未知错误")
         }
-        .fileImporter(
-            isPresented: $viewModel.showingImportPanel,
-            allowedContentTypes: [.movie, .audio, .image],
-            allowsMultipleSelection: true
-        ) { result in
-            switch result {
-            case .success(let urls):
+        .onChange(of: viewModel.showingImportPanel) { _, newValue in
+            if newValue {
+                showOpenPanel()
+            }
+        }
+    }
+
+    /// 使用 NSOpenPanel 显示文件选择对话框
+    private func showOpenPanel() {
+        // 立即重置状态，以便下次点击能触发
+        DispatchQueue.main.async {
+            viewModel.showingImportPanel = false
+        }
+
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [.movie, .audio, .image, .mpeg4Movie, .quickTimeMovie, .avi, .mp3, .wav, .aiff, .png, .jpeg, .heic]
+        panel.message = "选择要导入的媒体文件"
+        panel.prompt = "导入"
+
+        panel.begin { response in
+            if response == .OK {
+                let urls = panel.urls
                 Task {
                     await viewModel.importMedia(urls: urls)
                 }
-            case .failure(let error):
-                viewModel.errorMessage = error.localizedDescription
-                viewModel.showingError = true
             }
         }
     }

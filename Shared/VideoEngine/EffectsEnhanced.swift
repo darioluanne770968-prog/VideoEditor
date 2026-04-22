@@ -169,7 +169,7 @@ class Title3DRenderer: ObservableObject {
         }
 
         let extent = image.extent
-        let rotationRadians = rotation * Float.pi / 180
+        _ = rotation * Float.pi / 180 // rotationRadians for future perspective calculation
 
         // 简化的透视变换
         let topLeft = CGPoint(x: extent.minX, y: extent.minY)
@@ -786,36 +786,36 @@ class BulletTimeRenderer {
     func render(
         asset: AVAsset,
         effect: BulletTimeEffect,
-        progress: @escaping (Double) -> Void
+        progress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("bullet_time_\(UUID().uuidString).mp4")
 
         // 1. 提取冻结帧
-        guard let track = asset.tracks(withMediaType: .video).first else {
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        guard let _ = videoTracks.first else {
             throw EffectError.noVideoTrack
         }
 
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
 
-        guard let freezeFrame = try? generator.copyCGImage(at: effect.freezeTime, actualTime: nil) else {
+        guard (try? generator.copyCGImage(at: effect.freezeTime, actualTime: nil)) != nil else {
             throw EffectError.frameExtractionFailed
         }
 
-        // 2. 生成旋转/缩放动画帧
+        // 2. 生成旋转/缩放动画帧 (freezeFrame would be used in actual implementation)
         let frameRate: Double = 30
         let totalFrames = Int(effect.duration * frameRate)
 
         for frameIndex in 0..<totalFrames {
             let t = Double(frameIndex) / Double(totalFrames)
 
-            // 计算当前旋转角度和缩放
-            let currentRotation = CGFloat(effect.rotationAngle) * CGFloat(t) * .pi / 180
-            let currentZoom = 1.0 + (CGFloat(effect.zoomFactor) - 1.0) * CGFloat(sin(t * .pi))
+            // 计算当前旋转角度和缩放 (used for transform matrix)
+            _ = CGFloat(effect.rotationAngle) * CGFloat(t) * .pi / 180 // currentRotation
+            _ = 1.0 + (CGFloat(effect.zoomFactor) - 1.0) * CGFloat(sin(t * .pi)) // currentZoom
 
-            // 应用变换
-            // 写入帧
+            // TODO: 应用变换并写入帧
 
             progress(t)
         }

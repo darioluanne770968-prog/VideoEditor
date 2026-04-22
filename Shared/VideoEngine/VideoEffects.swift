@@ -62,6 +62,17 @@ enum PiPPosition: String, CaseIterable {
         case .custom: return CGPoint(x: 0.5, y: 0.5)
         }
     }
+
+    var icon: String {
+        switch self {
+        case .topLeft: return "rectangle.inset.topleft.filled"
+        case .topRight: return "rectangle.inset.topright.filled"
+        case .bottomLeft: return "rectangle.inset.bottomleft.filled"
+        case .bottomRight: return "rectangle.inset.bottomright.filled"
+        case .center: return "rectangle.center.inset.filled"
+        case .custom: return "slider.horizontal.3"
+        }
+    }
 }
 
 // MARK: - 绿幕/色度键
@@ -597,7 +608,6 @@ class VideoEffectProcessor {
     /// 创建矩形蒙版
     private func rectangleMask(_ rect: CGRect, size: CGSize) -> CIImage {
         let color = CIColor(red: 1, green: 1, blue: 1)
-        let colorImage = CIImage(color: color).cropped(to: CGRect(origin: .zero, size: size))
 
         // 创建白色矩形
         let whiteRect = CIImage(color: color).cropped(to: rect)

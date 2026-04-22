@@ -1,5 +1,6 @@
 import SwiftUI
 import AVKit
+import AppKit
 
 /// 预览视图
 struct PreviewView: View {
@@ -12,8 +13,7 @@ struct PreviewView: View {
                 Color.black
 
                 if let player = viewModel.engine.player {
-                    VideoPlayer(player: player)
-                        .disabled(true) // 禁用内置控制
+                    PlayerViewWrapper(player: player)
                 } else {
                     // 空状态
                     VStack(spacing: 12) {
@@ -33,6 +33,36 @@ struct PreviewView: View {
             PlaybackControls()
                 .padding(.vertical, 8)
                 .background(Color(NSColor.windowBackgroundColor))
+        }
+    }
+}
+
+/// AVPlayerView 的 NSViewRepresentable 包装
+struct PlayerViewWrapper: NSViewRepresentable {
+    let player: AVPlayer
+
+    class Coordinator {
+        var currentPlayer: AVPlayer?
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeNSView(context: Context) -> AVPlayerView {
+        let playerView = AVPlayerView()
+        playerView.controlsStyle = .none
+        playerView.showsFullScreenToggleButton = false
+        playerView.player = player
+        context.coordinator.currentPlayer = player
+        return playerView
+    }
+
+    func updateNSView(_ nsView: AVPlayerView, context: Context) {
+        // 只有当 player 真正改变时才更新
+        if context.coordinator.currentPlayer !== player {
+            context.coordinator.currentPlayer = player
+            nsView.player = player
         }
     }
 }

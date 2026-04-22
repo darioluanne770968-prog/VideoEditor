@@ -167,7 +167,9 @@ class ProxyManager: ObservableObject {
         isGeneratingProxies = true
         defer { isGeneratingProxies = false }
 
-        let asset = clip.asset
+        guard let asset = clip.asset else {
+            throw ProxyError.exportFailed
+        }
 
         let outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(clip.id)_proxy_\(quality.rawValue).mp4")
@@ -181,7 +183,7 @@ class ProxyManager: ObservableObject {
         }
 
         exportSession.outputURL = outputURL
-        exportSession.outputFileType = .mp4
+        exportSession.outputFileType = AVFileType.mp4
 
         await exportSession.export()
 
@@ -303,12 +305,19 @@ class FreezeFrameManager {
 
     // 创建冻结帧
     func createFreezeFrame(from clip: Clip, at time: CMTime, duration: CMTime = CMTime(seconds: 2, preferredTimescale: 600)) async throws -> CGImage? {
-        let asset = clip.asset
+        // 如果是图片类型，直接返回缩略图
+        if clip.type == .image {
+            return clip.thumbnail
+        }
+
+        guard let asset = clip.asset else {
+            throw FreezeFrameError.invalidClip
+        }
 
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
-        generator.requestedTimeToleranceBefore = .zero
-        generator.requestedTimeToleranceAfter = .zero
+        generator.requestedTimeToleranceBefore = CMTime.zero
+        generator.requestedTimeToleranceAfter = CMTime.zero
 
         let cgImage = try generator.copyCGImage(at: time, actualTime: nil)
         return cgImage
@@ -329,6 +338,7 @@ class FreezeFrameManager {
 
     enum FreezeFrameError: Error {
         case exportFailed
+        case invalidClip
     }
 }
 
@@ -340,13 +350,14 @@ class ReverseVideoProcessor {
     private init() {}
 
     // 倒放视频
-    func reverseVideo(asset: AVAsset, outputURL: URL, progress: @escaping (Double) -> Void) async throws {
-        guard let videoTrack = asset.tracks(withMediaType: .video).first else {
+    func reverseVideo(asset: AVAsset, outputURL: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        guard let videoTrack = videoTracks.first else {
             throw ReverseError.noVideoTrack
         }
 
-        let duration = asset.duration
-        let frameRate = videoTrack.nominalFrameRate
+        let duration = try await asset.load(.duration)
+        let frameRate = try await videoTrack.load(.nominalFrameRate)
         let totalFrames = Int(CMTimeGetSeconds(duration) * Double(frameRate))
 
         // 创建图像生成器
@@ -374,7 +385,7 @@ class ReverseVideoProcessor {
         }
     }
 
-    private func writeFramesToVideo(frames: [CGImage], outputURL: URL, frameRate: Float, progress: @escaping (Double) -> Void) async throws {
+    private func writeFramesToVideo(frames: [CGImage], outputURL: URL, frameRate: Float, progress: @escaping @Sendable (Double) -> Void) async throws {
         guard let firstFrame = frames.first else { return }
 
         let size = CGSize(width: firstFrame.width, height: firstFrame.height)
@@ -623,13 +634,14 @@ class HDRProcessor {
     private init() {}
 
     // 检测视频 HDR 格式
-    func detectHDRFormat(asset: AVAsset) -> HDRFormat {
-        guard let track = asset.tracks(withMediaType: .video).first else {
+    func detectHDRFormat(asset: AVAsset) async -> HDRFormat {
+        let videoTracks = try? await asset.loadTracks(withMediaType: .video)
+        guard videoTracks?.first != nil else {
             return .sdr
         }
 
         // 检查色彩空间和传输函数
-        // 简化实现
+        // TODO: 实现 HDR 检测逻辑
         return .sdr
     }
 

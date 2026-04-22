@@ -355,7 +355,8 @@ class MotionTracker: ObservableObject {
 
         var results: [TrackingPoint] = []
 
-        guard let track = asset.tracks(withMediaType: .video).first else {
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        guard let track = videoTracks.first else {
             throw TrackingError.noVideoTrack
         }
 
@@ -365,7 +366,7 @@ class MotionTracker: ObservableObject {
         generator.requestedTimeToleranceAfter = CMTime(seconds: 0.01, preferredTimescale: 600)
 
         let duration = CMTimeSubtract(endTime, startTime)
-        let frameRate = track.nominalFrameRate
+        let frameRate = try await track.load(.nominalFrameRate)
         let totalFrames = Int(CMTimeGetSeconds(duration) * Double(frameRate))
 
         var previousObservation: VNDetectedObjectObservation?
@@ -552,7 +553,8 @@ class FaceTracker: ObservableObject {
 
         var allResults: [UUID: [TrackingPoint]] = [:]
 
-        guard let track = asset.tracks(withMediaType: .video).first else {
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        guard let track = videoTracks.first else {
             throw TrackingError.noVideoTrack
         }
 
@@ -560,7 +562,7 @@ class FaceTracker: ObservableObject {
         generator.appliesPreferredTrackTransform = true
 
         let duration = CMTimeSubtract(endTime, startTime)
-        let frameRate = track.nominalFrameRate
+        let frameRate = try await track.load(.nominalFrameRate)
         let totalFrames = Int(CMTimeGetSeconds(duration) * Double(frameRate))
 
         // 第一帧检测所有人脸
@@ -708,13 +710,14 @@ class GestureRecognizer: ObservableObject {
     func trackGestures(in asset: AVAsset, trigger: GestureType) async throws -> [(time: CMTime, gesture: DetectedGesture)] {
         var results: [(time: CMTime, gesture: DetectedGesture)] = []
 
-        guard let track = asset.tracks(withMediaType: .video).first else { return results }
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        guard let track = videoTracks.first else { return results }
 
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
 
-        let duration = asset.duration
-        let frameRate = track.nominalFrameRate
+        let duration = try await asset.load(.duration)
+        let frameRate = try await track.load(.nominalFrameRate)
         let sampleInterval = 5  // 每5帧采样一次
         let totalSamples = Int(CMTimeGetSeconds(duration) * Double(frameRate)) / sampleInterval
 
